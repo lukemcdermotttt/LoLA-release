@@ -18,7 +18,6 @@ class State(nn.Module):
         sliding window  (K_win & V_win, length C)
         top-G KV heap   (K_top & V_top, length G)
         low rank linear attn   (H & S)  for all remaining tokens
-        [optional] decoding cache (K_dec & V_dec) to hold half of the sliding window during decoding for chunkwise state updates
     """
 
     def __init__(self, C: int, G: int, feature_map_size: int, dtype: torch.dtype, device: torch.device):
@@ -36,8 +35,6 @@ class State(nn.Module):
             "V_top",  # Cache for top-G values in sparse cache, shape [B,G,H,D]
             "H",  # Cache for low-rank linear attention numerator, shape [B,H,F,D]. F=feature dimension for linear attention
             "S",  # Cache for low-rank linear attention denominator, shape [B,H,F]
-            "K_dec",  # Optional cache to perform chunked updates during decode, shape [B,<=C,H,D]
-            "V_dec",  # Optional cache to perform chunked updates during decode, shape [B,<=C,H,D]
         ]:
             self.register_buffer(name, torch.empty(0, device=device, dtype=dtype))
         
@@ -110,7 +107,7 @@ class State(nn.Module):
 
         self.tokens_seen += C
 
-        
+
 
 """ PREFILL / CHUNKWISE-PARALLEL FORWARD PASS """
 def forward(q,k,v,state,feature_map=lambda x: x):
